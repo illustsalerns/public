@@ -1,0 +1,677 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="robots" content="noindex, nofollow">
+    <title>あいりん堂オリジナルイラストポスター 注文ページ</title>
+    <style>
+        body { font-family: sans-serif; background: #f4f7f6; margin: 0; padding-top: 175px; color: #333; }
+        .header-controls { position: fixed; top: 0; left: 0; right: 0; z-index: 1000; background: white; padding: 10px 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .pc-title { display: block; margin: 0 0 10px 0; font-size: 1.3rem; text-align: center; color: #d35400; font-weight: bold; }
+        .about-link { text-align: center; margin-bottom: 8px; font-size: 13px; }
+        .about-link a { color: #2980b9; text-decoration: none; font-weight: bold; }
+        .control-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; max-width: 1200px; margin: 0 auto; }
+        .cat-group { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+        .cart-panel { margin-left: auto; background: #fffcf0; padding: 8px 15px; border-radius: 12px; border: 2px solid #e67e22; display: flex; align-items: center; gap: 8px; }
+        .total-price { font-size: 24px; color: #e67e22; font-weight: bold; min-width: 100px; }
+        .customer-input { padding: 8px; border: 1px solid #ccc; border-radius: 6px; width: 180px; font-size: 16px; }
+        .btn-request { background: #e67e22; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        .btn-clear { background: #95a5a6; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 11px; }
+        .gallery { display: grid; padding: 20px; max-width: 1500px; margin: 0 auto; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 20px; }
+        .item { background: white; padding: 15px; border-radius: 12px; text-align: center; box-shadow: 0 6px 15px rgba(0,0,0,0.05); }
+        .item img { width: 100%; height: 225px; object-fit: contain; background: #fbfbfb; cursor: pointer; border-radius: 8px; }
+        .item-name { margin-top: 10px; font-size: 13px; font-weight: bold; }
+        .price-row { margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; padding-top: 10px; border-top: 1px solid #f0f0f0; }
+        .item-checkbox { width: 24px; height: 24px; cursor: pointer; }
+        .item-price { font-size: 18px; color: #e67e22; font-weight: bold; }
+        .btn { padding: 6px 12px; cursor: pointer; border: 1px solid #ddd; background: white; border-radius: 20px; font-size: 13px; }
+        .btn.active { background: #2c3e50; color: white; border-color: #2c3e50; }
+        .sort-btn { font-size: 12px; padding: 6px 12px; border: 1px solid #e67e22; border-radius: 20px; background: white; color: #e67e22; cursor: pointer; font-weight: bold; }
+        #modal { display: none; position: fixed; z-index: 2000; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); cursor: zoom-out; }
+        #modal img { max-width: 95%; max-height: 95%; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); border: 3px solid white; }
+
+        @media (max-width: 768px) {
+            body { padding-top: 140px; }
+            .pc-title { display: none; }
+            .header-controls { padding: 8px 10px; }
+            .about-link { position: absolute; top: 8px; right: 10px; font-size: 11px; margin: 0; }
+            .control-row { gap: 8px; }
+            .cat-group { width: 100%; margin-top: 15px; gap: 4px; }
+            .cart-panel { width: 100%; justify-content: space-between; padding: 6px; box-sizing: border-box; }
+            .customer-input { width: calc(100% - 130px); font-size: 15px; }
+            .gallery { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); padding: 10px; gap: 10px; }
+            .item img { height: 150px; }
+        }
+    </style>
+</head>
+<body onload="initGallery()">
+
+<div id="main-content">
+    <div class="header-controls">
+        <div class="pc-title">あいりん堂オリジナルイラストポスター 注文ページ</div>
+        <div class="about-link"><a href="about.html">ガイド</a></div>
+        <div class="control-row">
+            <div class="cat-group">
+                <button class="btn btn-cat" onclick="filterCategory('ALL', this)">すべて</button><button class="btn btn-cat active" onclick="filterCategory('N', this)">N</button>
+                <button class="sort-btn" id="sortBtn" onclick="toggleSort()">降順 ▼</button>
+            </div>
+            <div class="cart-panel">
+                <span class="total-price" id="totalPrice">¥0</span>
+                <input type="email" id="customerEmail" class="customer-input" placeholder="メールアドレス">
+                <button class="btn-request" id="requestBtn" disabled onclick="handleRequest()">送信</button>
+                <button class="btn-clear" onclick="clearSelection()">消去</button>
+            </div>
+        </div>
+    </div>
+    <div class="gallery" id="gallery">
+        <div class="item" data-category="N" data-name="N255" data-price="330">
+            <img src="N/small/N255.jpg" data-full="N/original/N255.jpg" alt="N255" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N255</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N254" data-price="330">
+            <img src="N/small/N254.jpg" data-full="N/original/N254.jpg" alt="N254" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N254</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N253" data-price="330">
+            <img src="N/small/N253.jpg" data-full="N/original/N253.jpg" alt="N253" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N253</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N252" data-price="330">
+            <img src="N/small/N252.jpg" data-full="N/original/N252.jpg" alt="N252" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N252</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N251" data-price="330">
+            <img src="N/small/N251.jpg" data-full="N/original/N251.jpg" alt="N251" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N251</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N250" data-price="330">
+            <img src="N/small/N250.jpg" data-full="N/original/N250.jpg" alt="N250" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N250</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N249" data-price="330">
+            <img src="N/small/N249.jpg" data-full="N/original/N249.jpg" alt="N249" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N249</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N068" data-price="330">
+            <img src="N/small/N068.jpg" data-full="N/original/N068.jpg" alt="N068" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N068</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N067" data-price="330">
+            <img src="N/small/N067.jpg" data-full="N/original/N067.jpg" alt="N067" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N067</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N066" data-price="330">
+            <img src="N/small/N066.jpg" data-full="N/original/N066.jpg" alt="N066" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N066</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N065" data-price="330">
+            <img src="N/small/N065.jpg" data-full="N/original/N065.jpg" alt="N065" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N065</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N064" data-price="330">
+            <img src="N/small/N064.jpg" data-full="N/original/N064.jpg" alt="N064" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N064</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N063" data-price="330">
+            <img src="N/small/N063.jpg" data-full="N/original/N063.jpg" alt="N063" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N063</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N062" data-price="330">
+            <img src="N/small/N062.jpg" data-full="N/original/N062.jpg" alt="N062" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N062</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N061" data-price="330">
+            <img src="N/small/N061.jpg" data-full="N/original/N061.jpg" alt="N061" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N061</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N060" data-price="330">
+            <img src="N/small/N060.jpg" data-full="N/original/N060.jpg" alt="N060" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N060</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N059" data-price="330">
+            <img src="N/small/N059.jpg" data-full="N/original/N059.jpg" alt="N059" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N059</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N058" data-price="330">
+            <img src="N/small/N058.jpg" data-full="N/original/N058.jpg" alt="N058" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N058</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N057" data-price="330">
+            <img src="N/small/N057.jpg" data-full="N/original/N057.jpg" alt="N057" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N057</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N056" data-price="330">
+            <img src="N/small/N056.jpg" data-full="N/original/N056.jpg" alt="N056" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N056</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N055" data-price="330">
+            <img src="N/small/N055.jpg" data-full="N/original/N055.jpg" alt="N055" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N055</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N054" data-price="330">
+            <img src="N/small/N054.jpg" data-full="N/original/N054.jpg" alt="N054" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N054</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N053" data-price="330">
+            <img src="N/small/N053.jpg" data-full="N/original/N053.jpg" alt="N053" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N053</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N052" data-price="330">
+            <img src="N/small/N052.jpg" data-full="N/original/N052.jpg" alt="N052" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N052</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N051" data-price="330">
+            <img src="N/small/N051.jpg" data-full="N/original/N051.jpg" alt="N051" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N051</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N050" data-price="330">
+            <img src="N/small/N050.jpg" data-full="N/original/N050.jpg" alt="N050" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N050</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N049" data-price="330">
+            <img src="N/small/N049.jpg" data-full="N/original/N049.jpg" alt="N049" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N049</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N048" data-price="330">
+            <img src="N/small/N048.jpg" data-full="N/original/N048.jpg" alt="N048" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N048</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N047" data-price="330">
+            <img src="N/small/N047.jpg" data-full="N/original/N047.jpg" alt="N047" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N047</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N046" data-price="330">
+            <img src="N/small/N046.jpg" data-full="N/original/N046.jpg" alt="N046" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N046</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N045" data-price="330">
+            <img src="N/small/N045.jpg" data-full="N/original/N045.jpg" alt="N045" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N045</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N044" data-price="330">
+            <img src="N/small/N044.jpg" data-full="N/original/N044.jpg" alt="N044" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N044</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N043" data-price="330">
+            <img src="N/small/N043.jpg" data-full="N/original/N043.jpg" alt="N043" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N043</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N042" data-price="330">
+            <img src="N/small/N042.jpg" data-full="N/original/N042.jpg" alt="N042" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N042</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N041" data-price="330">
+            <img src="N/small/N041.jpg" data-full="N/original/N041.jpg" alt="N041" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N041</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N040" data-price="330">
+            <img src="N/small/N040.jpg" data-full="N/original/N040.jpg" alt="N040" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N040</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N039" data-price="330">
+            <img src="N/small/N039.jpg" data-full="N/original/N039.jpg" alt="N039" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N039</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N038" data-price="330">
+            <img src="N/small/N038.jpg" data-full="N/original/N038.jpg" alt="N038" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N038</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N037" data-price="330">
+            <img src="N/small/N037.jpg" data-full="N/original/N037.jpg" alt="N037" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N037</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N036" data-price="330">
+            <img src="N/small/N036.jpg" data-full="N/original/N036.jpg" alt="N036" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N036</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N035" data-price="330">
+            <img src="N/small/N035.jpg" data-full="N/original/N035.jpg" alt="N035" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N035</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N034" data-price="330">
+            <img src="N/small/N034.jpg" data-full="N/original/N034.jpg" alt="N034" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N034</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N033" data-price="330">
+            <img src="N/small/N033.jpg" data-full="N/original/N033.jpg" alt="N033" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N033</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N032" data-price="330">
+            <img src="N/small/N032.jpg" data-full="N/original/N032.jpg" alt="N032" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N032</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N031" data-price="330">
+            <img src="N/small/N031.jpg" data-full="N/original/N031.jpg" alt="N031" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N031</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N030" data-price="330">
+            <img src="N/small/N030.jpg" data-full="N/original/N030.jpg" alt="N030" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N030</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N029" data-price="330">
+            <img src="N/small/N029.jpg" data-full="N/original/N029.jpg" alt="N029" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N029</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N028" data-price="330">
+            <img src="N/small/N028.jpg" data-full="N/original/N028.jpg" alt="N028" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N028</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N027" data-price="330">
+            <img src="N/small/N027.jpg" data-full="N/original/N027.jpg" alt="N027" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N027</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N026" data-price="330">
+            <img src="N/small/N026.jpg" data-full="N/original/N026.jpg" alt="N026" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N026</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N025" data-price="330">
+            <img src="N/small/N025.jpg" data-full="N/original/N025.jpg" alt="N025" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N025</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N024" data-price="330">
+            <img src="N/small/N024.jpg" data-full="N/original/N024.jpg" alt="N024" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N024</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N023" data-price="330">
+            <img src="N/small/N023.jpg" data-full="N/original/N023.jpg" alt="N023" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N023</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N022" data-price="330">
+            <img src="N/small/N022.jpg" data-full="N/original/N022.jpg" alt="N022" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N022</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N021" data-price="330">
+            <img src="N/small/N021.jpg" data-full="N/original/N021.jpg" alt="N021" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N021</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N020" data-price="330">
+            <img src="N/small/N020.jpg" data-full="N/original/N020.jpg" alt="N020" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N020</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N019" data-price="330">
+            <img src="N/small/N019.jpg" data-full="N/original/N019.jpg" alt="N019" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N019</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N018" data-price="330">
+            <img src="N/small/N018.jpg" data-full="N/original/N018.jpg" alt="N018" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N018</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N017" data-price="330">
+            <img src="N/small/N017.jpg" data-full="N/original/N017.jpg" alt="N017" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N017</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N016" data-price="330">
+            <img src="N/small/N016.jpg" data-full="N/original/N016.jpg" alt="N016" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N016</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N015" data-price="330">
+            <img src="N/small/N015.jpg" data-full="N/original/N015.jpg" alt="N015" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N015</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N014" data-price="330">
+            <img src="N/small/N014.jpg" data-full="N/original/N014.jpg" alt="N014" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N014</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N013" data-price="330">
+            <img src="N/small/N013.jpg" data-full="N/original/N013.jpg" alt="N013" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N013</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N012" data-price="330">
+            <img src="N/small/N012.jpg" data-full="N/original/N012.jpg" alt="N012" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N012</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N011" data-price="330">
+            <img src="N/small/N011.jpg" data-full="N/original/N011.jpg" alt="N011" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N011</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div>
+        <div class="item" data-category="N" data-name="N010" data-price="330">
+            <img src="N/small/N010.jpg" data-full="N/original/N010.jpg" alt="N010" onclick="openModal(this.dataset.full)" loading="lazy">
+            <div class="item-name">N010</div>
+            <div class="price-row">
+                <input type="checkbox" class="item-checkbox" onchange="updateTotal()">
+                <div class="item-price">¥330</div>
+            </div>
+        </div></div>
+</div>
+
+<div id="modal" onclick="this.style.display='none'"><img id="modal-img" src=""></div>
+
+<script>
+    const initialCat = "N";
+
+    function initGallery() {
+        const saved = localStorage.getItem('airindo_email');
+        if (saved) document.getElementById('customerEmail').value = saved;
+        applyFilters();
+    }
+
+    let isDesc = true;
+    function toggleSort() {
+        const gallery = document.getElementById('gallery');
+        const items = Array.from(gallery.querySelectorAll('.item'));
+        const btn = document.getElementById('sortBtn');
+        isDesc = !isDesc;
+        btn.innerText = isDesc ? "降順 ▼" : "昇順 ▲";
+        items.sort((a, b) => {
+            const nameA = a.getAttribute('data-name');
+            const nameB = b.getAttribute('data-name');
+            return isDesc ? nameB.localeCompare(nameA) : nameA.localeCompare(nameB);
+        });
+        gallery.innerHTML = '';
+        items.forEach(item => gallery.appendChild(item));
+        applyFilters();
+    }
+
+    let currentCategory = initialCat;
+    function filterCategory(cat, btn) {
+        currentCategory = cat;
+        document.querySelectorAll('.btn-cat').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        applyFilters();
+    }
+    function applyFilters() {
+        document.querySelectorAll('.item').forEach(item => {
+            const cat = item.getAttribute('data-category');
+            item.style.display = (currentCategory === 'ALL' || cat === currentCategory) ? 'block' : 'none';
+        });
+    }
+    function updateTotal() {
+        let total = 0;
+        document.querySelectorAll('.item-checkbox:checked').forEach(cb => {
+            total += parseInt(cb.closest('.item').getAttribute('data-price'));
+        });
+        document.getElementById('totalPrice').innerText = '¥' + total.toLocaleString();
+        document.getElementById('requestBtn').disabled = (total === 0);
+    }
+    function clearSelection() {
+        if (confirm("選択を消去しますか？")) {
+            document.querySelectorAll('.item-checkbox').forEach(cb => cb.checked = false);
+            updateTotal();
+        }
+    }
+    function openModal(src) { document.getElementById('modal-img').src = src; document.getElementById('modal').style.display = 'block'; }
+    
+    async function handleRequest() {
+        const email = document.getElementById('customerEmail').value;
+        if (!email) { alert("メールアドレスを入力してください。"); return; }
+        localStorage.setItem('airindo_email', email);
+        const selected = []; let total = 0;
+        document.querySelectorAll('.item-checkbox:checked').forEach(cb => {
+            const item = cb.closest('.item');
+            selected.push("・" + item.getAttribute('data-name') + " (¥" + parseInt(item.getAttribute('data-price')).toLocaleString() + ")");
+            total += parseInt(item.getAttribute('data-price'));
+        });
+        if (!confirm("注文を送信しますか？")) return;
+        try {
+            await fetch("https://script.google.com/macros/s/AKfycbwr3BuUeRyCPVLt8JMccJhkszkyR1oslnUOD3q1dfHrBMt5sxMS_LwMmJqYQmlVw3d1/exec", { method: 'POST', body: JSON.stringify({ email: email, message: "【注文】\n" + selected.join("\n") + "\n\n合計：" + total.toLocaleString() + "円" }) });
+            alert("送信完了！");
+            document.querySelectorAll('.item-checkbox').forEach(cb => cb.checked = false);
+            updateTotal();
+        } catch (err) { alert("エラーが発生しました。"); }
+    }
+</script>
+</body>
+</html>
+    
